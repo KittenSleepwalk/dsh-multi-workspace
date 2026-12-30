@@ -1,7 +1,7 @@
 {
   "name": "@kittensleepwalk/dsh-multi-workspace",
-  "version": "0.1.0",
-  "description": "DSH 多文件夹工作区插件：一个项目可挂载多个额外文件夹，write/edit 与 shell 沙盒在额外文件夹上同权可写（Windows ACL 后端）。",
+  "version": "0.2.0",
+  "description": "DSH 多文件夹工作区插件：一个工作区可包含多个文件夹；额外文件夹写入官方 environment resources，由会话环境自动授权读写。",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
@@ -12,6 +12,8 @@
   },
   "files": [
     "lib",
+    "assets",
+    "icon.png",
     "cordis.patch.yml",
     "tools",
     "README.md",
@@ -19,7 +21,8 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": ">=0.4.0-rc.1"
   },
   "keywords": [
     "dsh",
@@ -27,8 +30,9 @@
     "deepseek-harness",
     "workspace",
     "sandbox",
-    "windows-acl"
+    "environment-resources"
   ],
+  "icon": "./icon.png",
   "author": "kittensleepwalk",
   "license": "MIT",
   "repository": {
@@ -42,7 +46,7 @@
   "dsh": {
     "manifestVersion": 1,
     "engines": {
-      "dsh": ">=0.2.0-rc.1"
+      "dsh": ">=0.4.0-rc.1"
     },
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -51,18 +55,11 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-context-menu",
         "@deepseek-ai/dsh-api-workspace-controller",
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-ui-renderer"
       ]
-    }
-  },
-  "peerDependencies": {
-    "@deepseek-ai/dsh-sandbox-windows-acl": ">=0.2.0-rc.2"
-  },
-  "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-sandbox-windows-acl": {
-      "optional": true
     }
   }
 }
