@@ -15,7 +15,7 @@
 
 1. 「重命名」「编辑项目 / 工作区设置」「删除工作区」使用官方工作区服务或官方对话框。
 2. 「打开全部文件夹」读取工作区环境的全部 resources，并用 DSH 的 open-in-app 应用打开。首选应用取自 `dsh.open-in-app.choice`；没有可用应用时调用 `/dsh-multi-workspace/menu/open-all`。
-3. 「置顶」和「取消置顶」由插件宿主路由保存 workspace id 并通过 registry 重排。
+3. 置顶动作由插件宿主路由保存 workspace id 并通过 registry 重排：收藏区（即置顶区域）外可选「移入收藏区」或「普通区置顶」，收藏区内可选「移出收藏区」或「收藏区置顶」。第一行图标随状态切换为向上箭头加顶部横线（移入）或向下箭头加底部横线（移出），第二行固定为图钉。收藏区内的拖拽顺序会被插件采纳并保存；跨出收藏边界的拖拽会被收回。
 4. 「归档工作区」由插件宿主路由调用 `registry.archiveSession`；忙碌会话以 `{ stopActivity: true }` 重试，结果中的 `skipped` 必须逐条报告。
 
 宿主路由只接受回环请求：
@@ -23,8 +23,8 @@
 | 路由 | 方法 | 参数 |
 | --- | --- | --- |
 | `/dsh-multi-workspace/menu/open-all` | POST | `{ workspaceId }` 或 `{ workspace }`（主目录路径） |
-| `/dsh-multi-workspace/menu/pin` | POST | 同上；切换置顶 |
-| `/dsh-multi-workspace/menu/pinned` | GET | 无 |
+| `/dsh-multi-workspace/menu/pin` | POST | 同上；`action` 为 `enter`、`leave`、`pinned-first`、`unpinned-first`，省略时为切换置顶 |
+| `/dsh-multi-workspace/menu/pinned` | GET | 无；采纳收藏区内拖拽顺序并保持置顶块在列表前部 |
 | `/dsh-multi-workspace/menu/archive` | POST | 同上 |
 | `/dsh-multi-workspace/health` | GET | 无 |
 
@@ -39,7 +39,7 @@
 5. 不得把旧的 `/state`、`/add`、`/remove`、`/remount`、`/menu/rename`、`/menu/delete` 或 `/menu/folders` 当作 0.4 路由；这些路由已移除。
 6. 不得把 `mounted`、`aclAvailable`、`patches`、`cleanupFailures` 等 0.3 字段当作 0.4 的成功判据。
 7. 归档请求返回后，`skipped` 非空时必须报告未归档的 session id 和消息；不得声称全部归档完成。
-8. 置顶偏好按 workspace id 保存。取消置顶只清除偏好，不保证工作区回到原来的列表位置。
+8. 置顶偏好按 workspace id 保存，`pinnedWorkspaceIds` 的顺序即收藏区内的顺序。收藏区内的拖拽只改顺序；移出收藏区只移出置顶区域，不保证工作区回到历史位置；二次置顶（收藏区置顶）不新增置顶层。
 9. 不得在普通 shell 中直接运行本插件的宿主模块来替代官方工作区服务；迁移与置顶由宿主插件启动时处理。
 10. 打开全部文件夹不得假设只有一个主目录；路径集合来自环境 resources，并且只对当前存在的目录执行打开动作。
 

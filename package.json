@@ -1,6 +1,6 @@
 {
   "name": "@kittensleepwalk/dsh-multi-workspace",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DSH 多文件夹工作区插件：一个工作区可包含多个文件夹；额外文件夹写入官方 environment resources，由会话环境自动授权读写。",
   "type": "module",
   "main": "./lib/index.js",

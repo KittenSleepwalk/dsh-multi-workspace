@@ -126,7 +126,7 @@ function createFixture() {
   }
 
   return {
-    root, home, dirA, dirB, dirC, configFile, environments, registry, order,
+    root, home, dirA, dirB, dirC, configFile, environments, entities, registry, order,
     archiveCalls, ctx, request, routes,
     dispose() {
       for (const dispose of disposers.reverse()) dispose()
@@ -187,6 +187,73 @@ test('pin, archive and health routes use the official registry', async () => {
     assert.equal(response.ok, true)
     assert.equal(response.version, 2)
     assert.equal(response.pinnedWorkspaces, 1)
+  } finally {
+    fixture.dispose()
+  }
+})
+
+test('pin actions reorder precisely and sidebar drags are adopted', async () => {
+  const fixture = createFixture()
+  try {
+    fixture.entities.push({ id: 'w3', defaultEnvironmentId: 'e2', title: 'D', sessionIds: [] })
+    fixture.order.push('w3')
+    apply(fixture.ctx, {})
+    await waitFor(() => fixture.order[0] === 'w2')
+    assert.deepEqual(fixture.order, ['w2', 'w1', 'w3'])
+
+    // An unpinned workspace can move to the first slot below the pinned block without being pinned.
+    let response = await fixture.request('/dsh-multi-workspace/menu/pin', { workspaceId: 'w3', action: 'unpinned-first' })
+    assert.equal(response.ok, true)
+    assert.equal(response.pinned, false)
+    assert.equal(response.action, 'unpinned-first')
+    assert.deepEqual(response.pinnedWorkspaces, ['w2'])
+    assert.deepEqual(fixture.order, ['w2', 'w3', 'w1'])
+
+    // Entering the pinned area puts the workspace first among pinned workspaces.
+    response = await fixture.request('/dsh-multi-workspace/menu/pin', { workspaceId: 'w1', action: 'enter' })
+    assert.equal(response.ok, true)
+    assert.equal(response.pinned, true)
+    assert.deepEqual(response.pinnedWorkspaces, ['w1', 'w2'])
+    assert.deepEqual(fixture.order, ['w1', 'w2', 'w3'])
+
+    // Re-pinning an already pinned workspace only reorders within the pinned block.
+    response = await fixture.request('/dsh-multi-workspace/menu/pin', { workspaceId: 'w2', action: 'pinned-first' })
+    assert.equal(response.ok, true)
+    assert.equal(response.pinned, true)
+    assert.deepEqual(response.pinnedWorkspaces, ['w2', 'w1'])
+    assert.deepEqual(fixture.order, ['w2', 'w1', 'w3'])
+
+    // Leaving the pinned area removes the pin preference without adding another layer.
+    response = await fixture.request('/dsh-multi-workspace/menu/pin', { workspaceId: 'w2', action: 'leave' })
+    assert.equal(response.ok, true)
+    assert.equal(response.pinned, false)
+    assert.deepEqual(response.pinnedWorkspaces, ['w1'])
+    assert.deepEqual(fixture.order, ['w1', 'w2', 'w3'])
+
+    response = await fixture.request('/dsh-multi-workspace/menu/pin', { workspaceId: 'w1', action: 'bogus' })
+    assert.equal(response.ok, false)
+    assert.equal(response.error, 'bad-request')
+
+    // Put two workspaces back in the pinned area, then simulate a drag inside it.
+    response = await fixture.request('/dsh-multi-workspace/menu/pin', { workspaceId: 'w2', action: 'enter' })
+    assert.deepEqual(response.pinnedWorkspaces, ['w2', 'w1'])
+    assert.deepEqual(fixture.order, ['w2', 'w1', 'w3'])
+    await fixture.registry.insertBefore('w1', 'w2')
+    assert.deepEqual(fixture.order, ['w1', 'w2', 'w3'])
+
+    response = await fixture.request('/dsh-multi-workspace/menu/pinned')
+    assert.equal(response.ok, true)
+    assert.deepEqual(response.pinned, ['w1', 'w2'])
+    assert.deepEqual(fixture.order, ['w1', 'w2', 'w3'])
+    assert.deepEqual(JSON.parse(readFileSync(fixture.configFile, 'utf8')).pinnedWorkspaceIds, ['w1', 'w2'])
+
+    // A drag that crosses the pinned boundary is snapped back: membership is not changed by dragging.
+    await fixture.registry.insertBefore('w3', 'w1')
+    assert.deepEqual(fixture.order, ['w3', 'w1', 'w2'])
+    response = await fixture.request('/dsh-multi-workspace/menu/pinned')
+    assert.equal(response.ok, true)
+    assert.deepEqual(response.pinned, ['w1', 'w2'])
+    assert.deepEqual(fixture.order, ['w1', 'w2', 'w3'])
   } finally {
     fixture.dispose()
   }

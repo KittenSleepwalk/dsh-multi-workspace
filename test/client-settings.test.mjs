@@ -207,7 +207,8 @@ test("multi-workspace registers a Chinese header-only plugin page settings entry
       "打开工作区菜单",
       "选择「工作区设置」。主文件夹始终是第一项，不能移除。",
       "新的会话步骤会沿用更新后的文件夹列表。",
-      "「取消置顶」只清除置顶偏好，不会把工作区移回原来的位置。",
+      "收藏区内可直接拖动排序；「移出收藏区」把工作区移出收藏区，",
+      "「收藏区置顶」只调整收藏区内的顺序，不会重复加入收藏区，",
     ]) {
       assert.ok(text.includes(expected));
     }
@@ -231,8 +232,29 @@ test("multi-workspace renders English copy for its own bundle only", () => {
       .join("");
     assert.match(text, /^Multi-workspaceOne workspace, many contexts\.Attach folders to a workspace/);
     assert.ok(text.includes("Choose Workspace settings. The primary folder always stays first and cannot be removed."));
-    assert.ok(text.includes("Unpin only clears the pin preference; it does not move the workspace back to its previous position."));
+    assert.ok(text.includes("Favorites can be reordered by dragging inside the favorites area."));
+    assert.ok(text.includes("Top of favorites only reorders within the favorites area without adding it again"));
   } finally {
     applied.cleanup();
   }
+});
+
+test("pin menu labels switch between the pinned and unpinned vocabularies", () => {
+  const zh = load("zh-CN");
+  const labels = zh.mod.__test.labelFor;
+  assert.equal(labels("pin", false), "移入收藏区");
+  assert.equal(labels("pin", true), "移出收藏区");
+  assert.equal(labels("pin-top", false), "普通区置顶");
+  assert.equal(labels("pin-top", true), "收藏区置顶");
+  const en = load("en-US");
+  const enLabels = en.mod.__test.labelFor;
+  assert.equal(enLabels("pin", false), "Add to favorites");
+  assert.equal(enLabels("pin", true), "Remove from favorites");
+  assert.equal(enLabels("pin-top", false), "Top of normal");
+  assert.equal(enLabels("pin-top", true), "Top of favorites");
+  const icons = zh.mod.__test.ICON_BODY;
+  assert.match(icons["pin-enter"], /M2\.75 2\.75h10\.5/);
+  assert.match(icons["pin-leave"], /M2\.75 13\.25h10\.5/);
+  assert.notEqual(icons["pin-enter"], icons["pin-leave"]);
+  assert.equal(icons["pin-top"], icons.pin);
 });
